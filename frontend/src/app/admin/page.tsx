@@ -1176,6 +1176,9 @@ export default function AdminPage() {
                               key={oIdx}
                               className="flex items-center gap-2 text-xs"
                             >
+                              <span className="h-6 w-6 shrink-0 rounded-md bg-surface border border-line text-primary text-[11px] font-bold flex items-center justify-center">
+                                {String.fromCharCode(65 + oIdx)}
+                              </span>
                               <input
                                 type="radio"
                                 checked={opt.is_correct}
@@ -1450,45 +1453,58 @@ export default function AdminPage() {
                 To&apos;g&apos;ri javobni belgilang
               </span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {qOptions.map((opt, idx) => (
-                <div
-                  key={idx}
-                  className={`flex items-center gap-2 rounded-xl border p-2 transition-colors ${
-                    opt.is_correct
-                      ? "border-success bg-success-soft"
-                      : "border-line bg-card-2"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="correct_opt"
-                    checked={opt.is_correct}
-                    onChange={() =>
-                      setQOptions(
-                        qOptions.map((o, i) => ({
-                          ...o,
-                          is_correct: i === idx,
-                        }))
-                      )
-                    }
-                    className="accent-brand-600 shrink-0"
-                  />
-                  <input
-                    type="text"
-                    placeholder={`Variant ${idx + 1}`}
-                    value={opt.text}
-                    onChange={(e) =>
-                      setQOptions(
-                        qOptions.map((o, i) =>
-                          i === idx ? { ...o, text: e.target.value } : o
+            <div className="space-y-2">
+              {qOptions.map((opt, idx) => {
+                const letter = String.fromCharCode(65 + idx);
+                return (
+                  <div
+                    key={idx}
+                    className={`flex items-center gap-2 rounded-xl border p-2 transition-colors ${
+                      opt.is_correct
+                        ? "border-success bg-success-soft"
+                        : "border-line bg-card-2"
+                    }`}
+                  >
+                    <span
+                      className={`h-7 w-7 shrink-0 rounded-lg text-xs font-bold flex items-center justify-center ${
+                        opt.is_correct
+                          ? "bg-success text-white"
+                          : "bg-surface border border-line text-primary"
+                      }`}
+                    >
+                      {letter}
+                    </span>
+                    <input
+                      type="radio"
+                      name="correct_opt"
+                      checked={opt.is_correct}
+                      onChange={() =>
+                        setQOptions(
+                          qOptions.map((o, i) => ({
+                            ...o,
+                            is_correct: i === idx,
+                          }))
                         )
-                      )
-                    }
-                    className="field !py-1.5 !text-sm"
-                  />
-                </div>
-              ))}
+                      }
+                      aria-label={`${letter} variantni to'g'ri javob qilish`}
+                      className="accent-brand-600 shrink-0"
+                    />
+                    <input
+                      type="text"
+                      placeholder={`${letter}) javob variantini kiriting`}
+                      value={opt.text}
+                      onChange={(e) =>
+                        setQOptions(
+                          qOptions.map((o, i) =>
+                            i === idx ? { ...o, text: e.target.value } : o
+                          )
+                        )
+                      }
+                      className="field !py-1.5 !text-sm"
+                    />
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -1821,6 +1837,9 @@ export default function AdminPage() {
                                         className="accent-brand-600 shrink-0"
                                       />
                                       <span className="text-ink break-words">
+                                        <span className="font-bold text-primary mr-1">
+                                          {String.fromCharCode(65 + oIdx)})
+                                        </span>
                                         {opt.text}
                                       </span>
                                     </label>
