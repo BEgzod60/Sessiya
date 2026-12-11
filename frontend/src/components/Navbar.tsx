@@ -1,18 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  BookOpen,
-  GraduationCap,
-  Home,
-  Menu,
-  Moon,
-  Sun,
-  X,
-} from "lucide-react";
+import { BookOpen, Home, Menu, Moon, Sun, X } from "lucide-react";
 import { useApp, type Lang } from "@/context/AppContext";
 
 const languages: Lang[] = ["uz", "ru", "en"];
@@ -34,9 +27,14 @@ export function Navbar() {
     <header className="sticky top-0 z-40 glass-nav">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-          <div className="h-10 w-10 rounded-2xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-700 text-white flex items-center justify-center shadow-glow transition-transform group-hover:scale-105">
-            <GraduationCap className="h-6 w-6" />
-          </div>
+          <Image
+            src="/icons/icon-192.png"
+            alt="Students Test"
+            width={40}
+            height={40}
+            priority
+            className="h-10 w-10 rounded-2xl shadow-glow transition-transform group-hover:scale-105"
+          />
           <div className="leading-none">
             <span className="text-lg font-bold tracking-tight text-ink">
               Students <span className="gradient-text">Test</span>

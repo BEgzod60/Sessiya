@@ -124,6 +124,19 @@ Javoblar kaliti:
 docker compose exec backend pytest -q
 ```
 
+## Logo va ikonkalar
+Bir xil logotip barcha joyda ishlatiladi:
+
+| Joy | Fayl |
+|---|---|
+| Brauzer tab (favicon) | `frontend/src/app/icon.png` (512×512) |
+| iOS "Add to Home Screen" | `frontend/src/app/apple-icon.png` (180×180) |
+| PWA / o'rnatilgan ilova ikonkasi | `frontend/public/icons/icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (`manifest.json`) |
+| Sayt sarlavhasidagi logo | `frontend/public/icons/icon-192.png` |
+| Android APK launcher ikonkasi | `frontend/resources/icon.png` (1024×1024) |
+
+Logotipni almashtirsangiz, shu fayllarni yangilang va `manifest.json` dagi ikonkalar nomini o'zgartirmang.
+
 ## Android APK (Capacitor)
 
 APK alohida veb-nusxa saqlamaydi: `frontend/capacitor.config.ts` dagi `server.url` production frontend'ni (`https://students-test-frontend.onrender.com`) ko'rsatadi, ilova WebView orqali shu saytni yuklaydi. Natijada:
@@ -137,6 +150,7 @@ Yig'ish:
 cd frontend
 npm ci
 npx cap add android   # faqat birinchi marta; android/ papkasi git'ga kirmaydi
+npx @capacitor/assets generate --android   # resources/icon.png dan launcher ikonkalar
 npm run cap:sync      # out/ yaratib, konfiguratsiyani android loyihaga ko'chiradi
 npx cap open android  # Android Studio → Build → Build APK(s)
 ```
