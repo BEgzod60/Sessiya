@@ -96,6 +96,32 @@ npx cap sync
 npx cap open android
 ```
 
+## CI/CD (GitHub Actions)
+Workflow'lar `.github/workflows/` ichida:
+
+| Workflow | Trigger | Vazifa |
+|---|---|---|
+| `CI` (`ci.yml`) | `main`ga push va PR | Backend testlari (`pytest`) + frontend build (`npm ci && npm run build`) |
+| `Deploy` (`deploy.yml`) | CI muvaffaqiyatli tugagach yoki qo'lda | Backend/frontend Docker image'larini GHCR'ga push qiladi va Render deploy hook'larini chaqiradi |
+
+### Sozlash
+1. **Render deploy hook'lari:** Render Dashboard → har bir service → **Settings** → **Deploy Hook** → URL'ni nusxalang.
+2. **GitHub sozlamalari:** repo → **Settings** → **Secrets and variables** → **Actions**:
+   - Secrets:
+     - `RENDER_BACKEND_DEPLOY_HOOK` — backend deploy hook URL'i
+     - `RENDER_FRONTEND_DEPLOY_HOOK` — frontend deploy hook URL'i
+   - Variables:
+     - `NEXT_PUBLIC_API_URL` — GHCR uchun build qilinadigan frontend image'ga backend URL'i
+3. Agar hook'lar sozlanmasa, `Deploy` workflow faqat Docker image'larni GHCR'ga push qiladi (deploy bosqichi o'tkazib yuboriladi).
+
+Yig'ilgan image'lar:
+```bash
+docker pull ghcr.io/begzod60/students-test-backend:latest
+docker pull ghcr.io/begzod60/students-test-frontend:latest
+```
+
+> GHCR image'lari `main`ga har bir muvaffaqiyatli push'da `latest` va commit SHA teg bilan yangilanadi. `Deploy` workflow'ni qo'lda ishga tushirish: **Actions → Deploy → Run workflow**.
+
 ## Production checklist
 - [ ] `JWT_SECRET_KEY` kuchli va unikal qiymatga almashtirilgan
 - [ ] `DEFAULT_ADMIN_PASSWORD` o'zgartirilgan
