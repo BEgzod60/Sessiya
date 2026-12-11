@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 
 os.environ["DATABASE_URL"] = "sqlite:///./test_students.db"
 
+from app.core.config import settings
 from app.main import app, ensure_default_admin
 from app.db.session import Base, engine
 
@@ -31,7 +32,13 @@ def test_full_workflow(client: TestClient):
     assert r.status_code == 401
 
     # 3. Admin login
-    r = client.post("/api/auth/login", json={"username": "admin", "password": "admin123"})
+    r = client.post(
+        "/api/auth/login",
+        json={
+            "username": settings.DEFAULT_ADMIN_USERNAME,
+            "password": settings.DEFAULT_ADMIN_PASSWORD,
+        },
+    )
     assert r.status_code == 200
     token = r.json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
