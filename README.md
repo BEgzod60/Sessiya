@@ -125,13 +125,28 @@ docker compose exec backend pytest -q
 ```
 
 ## Android APK (Capacitor)
-`frontend/capacitor.config.ts` tayyorlangan. Android APK yig'ish uchun:
+
+APK alohida veb-nusxa saqlamaydi: `frontend/capacitor.config.ts` dagi `server.url` production frontend'ni (`https://students-test-frontend.onrender.com`) ko'rsatadi, ilova WebView orqali shu saytni yuklaydi. Natijada:
+
+- **APK avtomatik yangilanadi.** Admin panelda (`/admin`) qo'shilgan testlar, savollar va saytdagi har qanday o'zgarish APK'ni qayta yig'masdan darhol ko'rinadi — Play Store'ga yangi versiya yuklash shart emas.
+- **Ma'lumotlar saqlanadi.** Savollar, sessiyalar va natijalar Render PostgreSQL bazasida turadi, APK faqat login tokenini saqlaydi. Ilovani yopib-ochish yoki yangilash ma'lumotlarni o'chirmaydi.
+- **APK faqat shu hollarda qayta yig'iladi:** ilova nomi/ikona/`appId` o'zgarsa yoki frontend servisining domeni o'zgarsa (u holda `capacitor.config.ts` dagi `PRODUCTION_URL` ni yangilang).
+
+Yig'ish:
 ```bash
 cd frontend
-npx cap add android
-npx cap sync
-npx cap open android
+npm ci
+npx cap add android   # faqat birinchi marta; android/ papkasi git'ga kirmaydi
+npm run cap:sync      # out/ yaratib, konfiguratsiyani android loyihaga ko'chiradi
+npx cap open android  # Android Studio → Build → Build APK(s)
 ```
+
+Lokal backend/frontend bilan sinash uchun URL'ni bering:
+```bash
+NEXT_PUBLIC_APP_URL=http://192.168.1.10:3000 npm run cap:sync
+```
+
+> Render'ning bepul web service'i ~15 daqiqa harakatsizlikdan keyin uxlaydi, shuning uchun ilova birinchi ochilishda 30–60 soniya kutishi mumkin; keyingi so'rovlar tez javob beradi.
 
 ## CI/CD (GitHub Actions)
 Workflow'lar `.github/workflows/` ichida:
