@@ -45,9 +45,46 @@ To'xtatish: `docker compose down` (ma'lumotlar bazasi `postgres_data` volume'da 
 | `JWT_SECRET_KEY` | JWT imzolash kaliti (production'da kuchli qiymat) |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Token amal qilish muddati (daqiqa) |
 | `GEMINI_API_KEY` | Google Gemini API kaliti (import uchun) |
+| `GEMINI_MODEL` / `GEMINI_FALLBACK_MODELS` | Asosiy va ixtiyoriy zaxira Gemini modellari (`503`/`429` bo'lganda avtomatik qayta urinadi; eskirgan modellarni yozmang) |
+| `GEMINI_MAX_RETRIES` | Har bir model uchun qayta urinishlar soni (default `4`) |
+| `GEMINI_CHUNK_MAX_CHARS` | Katta matn bo'linadigan maksimal hajm (default `8000` belgi) |
+| `GEMINI_MAX_OUTPUT_TOKENS` | Har bir bo'lak uchun javob token limiti (default `32768`) |
+| `GEMINI_CHUNK_INTERVAL_SECONDS` | Bo'laklar orasidagi pauza, RPM/TPM limitini kamaytiradi (default `1.0`) |
+| `GEMINI_RETRY_BASE_SECONDS` / `GEMINI_RETRY_MAX_DELAY_SECONDS` | Retry backoff chegaralari (default `2` / `15` soniya) |
 | `FRONTEND_URL` | CORS uchun frontend manzili |
 | `NEXT_PUBLIC_API_URL` | Frontenddan backendga murojaat manzili (build vaqtida inlined) |
 | `DEFAULT_ADMIN_USERNAME` / `DEFAULT_ADMIN_PASSWORD` | Birinchi ishga tushishda yaratiladigan admin |
+
+## Savollarni javoblari bilan import qilish
+AI matndagi ko'rsatilgan to'g'ri javobni o'zgartirmaydi — faqat javob ko'rsatilmagan savollarni o'zi yechadi. Quyidagi formatlar qo'llab-quvvatlanadi:
+
+```text
+1. Savol matni?
+A) Variant 1
+B) Variant 2      ← to'g'ri javob
+C) Variant 3
+Javob: B
+
+# yoki variant yonida belgi:
+✓ B) Variant 2
+
+# yoki matn oxirida kalit:
+Javoblar kaliti:
+1-B 2-C 3-A
+```
+
+- DOCX'da qalin (bold), tagi chizilgan yoki highlight qilingan variant avtomatik to'g'ri deb olinadi.
+- `Javob: ...` (matn yoki harf), `To'g'ri javob: ...`, `*`, `✓`, `✔`, `✅`, `(to'g'ri)` belgilari ishlaydi.
+- Kalit `1-B, 2-C` yoki `1. B` ko'rinishida ham bo'lishi mumkin.
+- Katta PDF/DOCX bo'laklarga bo'linib yuboriladi; savollar tartibi saqlanadi va bo'laklar takrorlanmaydi.
+- `429` daqiqalik limit bo'lsa serverdagi `retryDelay` bilan qayta uriniladi. Kunlik limit tugasa AI to'xtaydi, qolgan bo'laklar oddiy tahlil qilinadi va admin'ga aniq o'zbekcha ogohlantirish ko'rsatiladi.
+- AI ishlamasa ham savollar yo'qolmaydi: import qo'lda tahrirlash uchun ochiladi.
+
+### Gemini limitlari va diagnostika
+- `gemini-3.5-flash-lite` API ma'lumotiga ko'ra: input limiti `1 048 576` token, output limiti `65 536` token.
+- `8000` belgili bo'lak taxminan `3 900` input token bo'ladi; 40 ta savol uchun output `9 000–12 000` tokengacha yetishi mumkin. Shu sabab `GEMINI_MAX_OUTPUT_TOKENS=32768` qilib qo'yilgan (eski `8192` limitda JSON kesilib qolardi).
+- Har bo'lak uchun log: `Gemini chunk 1/3: 7971 chars, prompt_tokens=3875, output_tokens=9697, finish=FinishReason.STOP`.
+- `finish=FinishReason.MAX_TOKENS` bo'lsa, o'sha bo'lak oddiy tahlilga o'tadi va admin'ga ogohlantirish beriladi.
 
 ## Render'da deploy qilish (render.yaml)
 1. [Render Dashboard](https://dashboard.render.com/) → **New +** → **Blueprint**.

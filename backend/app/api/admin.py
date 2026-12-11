@@ -3,6 +3,7 @@ from typing import List
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
+from starlette.concurrency import run_in_threadpool
 
 from app.core.security import get_current_admin
 from app.db.session import get_db
@@ -352,7 +353,9 @@ async def admin_import_file(
     existing = [
         q.text for q in db.query(Question).filter(Question.session_id == session_id).all()
     ]
-    questions, used_gemini, warning = parse_with_gemini_or_fallback(raw_text, existing)
+    questions, used_gemini, warning = await run_in_threadpool(
+        parse_with_gemini_or_fallback, raw_text, existing
+    )
     return ImportPreviewResponse(
         used_gemini=used_gemini, warning=warning, questions=questions
     )
@@ -477,7 +480,7 @@ async def admin_smart_import_file(
     if not subject:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Fan topilmadi")
     raw_text = await extract_text_from_upload(file)
-    return _build_smart_preview(db, subject, raw_text, per_session)
+    return await run_in_threadpool(_build_smart_preview, db, subject, raw_text, per_session)
 
 
 @router.post("/import/smart/text", response_model=SmartImportPreviewResponse)

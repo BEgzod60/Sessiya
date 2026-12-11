@@ -10,6 +10,14 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
 
     GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+    GEMINI_FALLBACK_MODELS: str = ""
+    GEMINI_MAX_RETRIES: int = 4
+    GEMINI_CHUNK_MAX_CHARS: int = 8000
+    GEMINI_MAX_OUTPUT_TOKENS: int = 32768
+    GEMINI_CHUNK_INTERVAL_SECONDS: float = 1.0
+    GEMINI_RETRY_BASE_SECONDS: float = 2.0
+    GEMINI_RETRY_MAX_DELAY_SECONDS: float = 15.0
     FRONTEND_URL: str = "http://localhost:3000"
     BACKEND_URL: str = "http://localhost:8000"
 
