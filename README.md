@@ -89,15 +89,15 @@ Javoblar kaliti:
 ## Render'da deploy qilish (render.yaml)
 1. [Render Dashboard](https://dashboard.render.com/) → **New +** → **Blueprint**.
 2. GitHub repo'ni (`BEgzod60/Sessiya`) tanlang. Render `render.yaml` asosida PostgreSQL, backend va frontendni yaratadi.
-3. So'ralgan qiymatlarni kiriting:
+3. Faqat ikkita maxfiy qiymat so'raladi:
    - `GEMINI_API_KEY`
-   - `DEFAULT_ADMIN_PASSWORD` (standart parolni o'zgartiring)
-   - `FRONTEND_URL` — frontend deploy bo'lgach, uning URL'ini kiriting (masalan `https://students-test-frontend.onrender.com`)
-   - `NEXT_PUBLIC_API_URL` — backend URL'ini kiriting (masalan `https://students-test-backend.onrender.com`). **Bu qiymat build vaqtida kerak**, shuning uchun avval backendni deploy qilib, keyin frontendni qayta deploy qiling.
-4. Backend `$PORT` (Render default `10000`) da tinglaydi — Dockerfile buni avtomatik qo'llaydi, health check: `/health`.
-5. Deploy tugagach: frontend URL → backend `FRONTEND_URL`, backend URL → frontend `NEXT_PUBLIC_API_URL` qilib yangilang va ikkalasini redeploy qiling.
+   - `DEFAULT_ADMIN_PASSWORD` (standart `12345678` parolni o'zgartiring)
 
-> Eslatma: Render'ning bepul PostgreSQL bazasi 30 kundan keyin o'chiriladi. Doimiy ishlatish uchun pullik plan tanlang.
+   `FRONTEND_URL` va `NEXT_PUBLIC_API_URL` qo'lda kiritilmaydi: `render.yaml` ularni `fromService` + `RENDER_EXTERNAL_URL` orqali avtomatik oladi. Shu sababli frontend backend URL'ini build vaqtida to'g'ri oladi va CORS ham avtomatik sozlanadi.
+4. Backend `$PORT` (Render default `10000`) da tinglaydi — Dockerfile buni avtomatik qo'llaydi, health check: `/health`.
+5. Deploy tugagach `https://students-test-frontend.onrender.com` manzilini ochib, admin login bilan tekshiring. Custom domen qo'shsangiz, backend'dagi `FRONTEND_URL` ni dashboard'da o'sha domenga yangilang (aks holda CORS ishlamaydi).
+
+> Eslatma: Render'ning bepul PostgreSQL bazasi 30 kundan keyin o'chiriladi, bepul web service'lar esa ~15 daqiqa harakatsizlikdan keyin uxlaydi (birinchi so'rov sekinroq bo'ladi). Doimiy ishlatish uchun pullik plan tanlang.
 
 ## VPS'da deploy qilish (Docker)
 1. Serverda Docker va Docker Compose o'rnatilgan bo'lsin.

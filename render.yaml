@@ -23,12 +23,17 @@ services:
         generateValue: true
       - key: GEMINI_API_KEY
         sync: false
-      - key: FRONTEND_URL
-        sync: false
       - key: DEFAULT_ADMIN_USERNAME
         value: admin
       - key: DEFAULT_ADMIN_PASSWORD
         sync: false
+      # RENDER_EXTERNAL_URL — frontend'ning haqiqiy public URL'i (CORS uchun).
+      # Custom domen qo'shsangiz, shu qiymatni dashboard'da qo'lda yangilang.
+      - key: FRONTEND_URL
+        fromService:
+          type: web
+          name: students-test-frontend
+          envVarKey: RENDER_EXTERNAL_URL
 
   - type: web
     name: students-test-frontend
@@ -39,5 +44,10 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /
     envVars:
+      # Build vaqtida Next.js bundle'ga yoziladi (Render env var'larni Docker
+      # build arg sifatida beradi), shuning uchun backend URL'i avtomatik olinadi.
       - key: NEXT_PUBLIC_API_URL
-        sync: false
+        fromService:
+          type: web
+          name: students-test-backend
+          envVarKey: RENDER_EXTERNAL_URL
