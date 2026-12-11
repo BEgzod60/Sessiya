@@ -16,7 +16,6 @@ from app.schemas.schemas import ImportedOption, ImportedQuestion
 
 logger = logging.getLogger(__name__)
 
-MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB
 ALLOWED_EXTENSIONS = {".pdf", ".docx", ".txt"}
 
 DEFAULT_QUESTIONS_PER_SESSION = 30
@@ -469,11 +468,6 @@ async def extract_text_from_upload(file: UploadFile) -> str:
         )
 
     content = await file.read()
-    if len(content) > MAX_FILE_SIZE_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Fayl hajmi 10 MB dan oshmasligi kerak",
-        )
 
     if not content:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Fayl bo'sh")

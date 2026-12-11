@@ -266,3 +266,20 @@ def test_daily_quota_stops_remaining_chunks(monkeypatch):
     assert used_gemini is False
     assert len(calls) == 1
     assert warning and "kunlik" in warning
+
+
+def test_large_txt_upload_has_no_10mb_limit():
+    import asyncio
+    import io
+
+    from starlette.datastructures import Headers, UploadFile
+
+    payload = ("1. Savol?\nA) a\nB) b\n" * 600_000).encode("utf-8")
+    assert len(payload) > 10 * 1024 * 1024
+    upload = UploadFile(
+        filename="large.txt", file=io.BytesIO(payload), headers=Headers({})
+    )
+
+    text = asyncio.run(import_service.extract_text_from_upload(upload))
+
+    assert text.startswith("1. Savol?")
