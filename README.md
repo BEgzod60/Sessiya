@@ -31,7 +31,7 @@ O'quvchilar va talabalar uchun zamonaviy, tezkor va qulay onlayn test platformas
    - Frontend: `http://localhost:3000`
    - Backend API: `http://localhost:8000`
    - Swagger Docs: `http://localhost:8000/docs`
-   - Standart admin: `admin` / `admin123` (kirgandan so'ng parolni almashtiring)
+   - Standart admin: `admin` / `12345678` (kirgandan so'ng parolni almashtiring)
 
 ## Render'da deploy qilish
 1. **PostgreSQL:** Render'da yangi PostgreSQL database yarating va `Internal Database URL` ni oling.

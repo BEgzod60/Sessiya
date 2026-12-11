@@ -106,8 +106,9 @@ def _fallback_parse_questions(raw_text: str, strict: bool = False) -> List[Impor
     current_q: str | None = None
     current_opts: List[ImportedOption] = []
 
-    q_pattern = re.compile(r"^(?:\d+[\.\)]\s*|Savol\s*\d*[:\.\)]\s*)(.+)$", re.IGNORECASE)
-    opt_pattern = re.compile(r"^(\*?)([A-Da-d])[\.\)]\s*(.+)$")
+    q_pattern = re.compile(r"^(?:\d+[\.\)\-]\s*|Savol\s*\d*[:\.\)\-]\s*)(.+)$", re.IGNORECASE)
+    opt_pattern = re.compile(r"^(\*?)([A-Da-dА-Яа-я])[\.\)\-]\s*(.+)$")
+    answer_line_pattern = re.compile(r"^(?:javob|answer|to'?g'?ri javob)\s*[:\-]\s*(.+)$", re.IGNORECASE)
 
     def flush():
         nonlocal current_q, current_opts
@@ -115,10 +116,10 @@ def _fallback_parse_questions(raw_text: str, strict: bool = False) -> List[Impor
             has_correct = any(o.is_correct for o in current_opts)
             warning = None
             if not has_correct:
-                if strict:
-                    warning = "To'g'ri javob aniqlanmadi"
-                else:
-                    current_opts[0].is_correct = True
+                # Heuristik parser to'g'ri javobni bilmaydi: birinchisini belgilaymiz,
+                # lekin admin tekshirishi uchun ogohlantiramiz.
+                current_opts[0].is_correct = True
+                warning = "To'g'ri javob avtomatik aniqlanmadi — tekshirib tasdiqlang"
             questions.append(
                 ImportedQuestion(
                     text=current_q,
@@ -132,6 +133,27 @@ def _fallback_parse_questions(raw_text: str, strict: bool = False) -> List[Impor
         current_opts = []
 
     for line in lines:
+        ans_match = answer_line_pattern.match(line)
+        if ans_match and current_q is not None and current_opts:
+            ans = ans_match.group(1).strip().lower()
+            marked = False
+            for o in current_opts:
+                if ans and o.text.strip().lower() == ans:
+                    for oo in current_opts:
+                        oo.is_correct = (oo is o)
+                    marked = True
+                    break
+            if not marked and len(ans) == 1:
+                letter_idx = ord(ans) - ord("a")
+                if 0 <= letter_idx < len(current_opts):
+                    for i, o in enumerate(current_opts):
+                        o.is_correct = i == letter_idx
+                    marked = True
+            if marked and questions is not None:
+                # warning will be set at flush based on is_correct presence
+                pass
+            continue
+
         opt_match = opt_pattern.match(line)
         if opt_match and current_q is not None:
             is_star = bool(opt_match.group(1))
@@ -152,6 +174,52 @@ def _fallback_parse_questions(raw_text: str, strict: bool = False) -> List[Impor
 
     flush()
     return questions
+
+
+def _chunk_text_for_ai(raw_text: str, max_chars: int = 9000) -> List[str]:
+    """Split large text into chunks, preferring question boundaries."""
+    text = (raw_text or "").strip()
+    if not text:
+        return []
+    if len(text) <= max_chars:
+        return [text]
+
+    lines = text.splitlines()
+    q_start = re.compile(
+        r"^\s*(?:\d+[\.\)\-]\s+|Savol\s*\d*[:\.\)\-]\s*|[A-ZА-Я].{0,10}\?\s*$)",
+        re.IGNORECASE,
+    )
+    chunks: List[str] = []
+    current: List[str] = []
+    current_len = 0
+
+    for line in lines:
+        line_len = len(line) + 1
+        is_boundary = bool(q_start.match(line)) or (not line.strip() and current_len > max_chars * 0.6)
+        if current and current_len + line_len > max_chars and is_boundary:
+            chunk = "\n".join(current).strip()
+            if chunk:
+                chunks.append(chunk)
+            current = [line]
+            current_len = line_len
+            continue
+
+        # hard split for pathological long blocks with no boundaries
+        if current and current_len + line_len > max_chars * 1.4:
+            chunk = "\n".join(current).strip()
+            if chunk:
+                chunks.append(chunk)
+            current = [line]
+            current_len = line_len
+            continue
+
+        current.append(line)
+        current_len += line_len
+
+    tail = "\n".join(current).strip()
+    if tail:
+        chunks.append(tail)
+    return chunks or [text]
 
 
 def parse_with_gemini_or_fallback(
@@ -177,7 +245,12 @@ def parse_with_gemini_or_fallback(
             from google.genai import types
 
             client = genai.Client(api_key=settings.GEMINI_API_KEY)
-            prompt = f"""
+            chunks = _chunk_text_for_ai(raw_text, max_chars=9000)
+            gemini_failed = False
+            gemini_error = None
+
+            for idx, chunk in enumerate(chunks, start=1):
+                prompt = f"""
 Quyidagi matndan test savollarini ajratib ol va JSON formatida qaytar.
 Qat'iy talablar:
 1. Savollar TARTIBINI o'zgartirmang — matnda qanday ketma-ketlikda bo'lsa, shu tartibda qaytaring.
@@ -188,6 +261,7 @@ Qat'iy talablar:
 6. Faqat BITTA to'g'ri javob bo'lsin.
 7. Savol noaniq, to'liq emas yoki javobni ishonch bilan aniqlab bo'lmasa, eng ehtimolli javobni belgilang va "validation" maydoniga qisqa ogohlantirish yozing. Aks holda "validation": null.
 8. Faqat JSON massiv qaytaring, boshqa matn yozmang.
+9. Matndagi BARCHA savollarni qaytaring, hech birini tashlab ketmang.
 
 JSON formati:
 [
@@ -202,48 +276,75 @@ JSON formati:
   }}
 ]
 
-Matn:
-{raw_text[:25000]}
+Matn ({idx}/{len(chunks)}-bo'lak):
+{chunk}
 """
-            response = client.models.generate_content(
-                model="gemini-3.5-flash-lite",
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    temperature=0.1,
-                ),
-            )
-            data = json.loads(response.text or "[]")
-            if isinstance(data, list):
-                for item in data:
-                    opts = [
-                        ImportedOption(
-                            text=str(o.get("text", "")).strip(),
-                            is_correct=bool(o.get("is_correct", False)),
-                        )
-                        for o in item.get("options", [])
-                        if str(o.get("text", "")).strip()
-                    ]
-                    if item.get("text") and len(opts) >= 2:
-                        validation = item.get("validation")
-                        validation = str(validation).strip() if validation else None
-                        if not any(o.is_correct for o in opts):
-                            if strict:
-                                validation = validation or "To'g'ri javob aniqlanmadi"
-                            else:
-                                opts[0].is_correct = True
-                        elif strict and sum(1 for o in opts if o.is_correct) > 1 and not validation:
-                            validation = "Bir nechta to'g'ri javob belgilangan"
-                        parsed.append(
-                            ImportedQuestion(
-                                text=str(item["text"]).strip(),
-                                explanation=item.get("explanation"),
-                                options=opts,
-                                is_duplicate=False,
-                                validation_warning=validation,
+                try:
+                    response = client.models.generate_content(
+                        model="gemini-3.5-flash-lite",
+                        contents=prompt,
+                        config=types.GenerateContentConfig(
+                            response_mime_type="application/json",
+                            temperature=0.1,
+                        ),
+                    )
+                    raw = (response.text or "").strip()
+                    # try to recover a JSON array if model wrapped text
+                    if raw and not raw.startswith("["):
+                        m = re.search(r"\[.*\]", raw, re.DOTALL)
+                        if m:
+                            raw = m.group(0)
+                    data = json.loads(raw or "[]")
+                    if not isinstance(data, list):
+                        raise ValueError("AI javobi JSON massiv emas")
+                    for item in data:
+                        opts = [
+                            ImportedOption(
+                                text=str(o.get("text", "")).strip(),
+                                is_correct=bool(o.get("is_correct", False)),
                             )
-                        )
-                used_gemini = True
+                            for o in (item.get("options") or [])
+                            if str(o.get("text", "")).strip()
+                        ]
+                        if item.get("text") and len(opts) >= 2:
+                            validation = item.get("validation")
+                            validation = str(validation).strip() if validation else None
+                            correct_count = sum(1 for o in opts if o.is_correct)
+                            if correct_count == 0:
+                                opts[0].is_correct = True
+                                validation = (
+                                    validation
+                                    or "AI to'g'ri javobni aniqlay olmadi — tekshirib tasdiqlang"
+                                )
+                            elif correct_count > 1:
+                                seen_correct = False
+                                for o in opts:
+                                    if o.is_correct and not seen_correct:
+                                        seen_correct = True
+                                    elif o.is_correct:
+                                        o.is_correct = False
+                                validation = (
+                                    validation
+                                    or "Bir nechta to'g'ri javob belgilangan — tekshirib tasdiqlang"
+                                )
+                            parsed.append(
+                                ImportedQuestion(
+                                    text=str(item["text"]).strip(),
+                                    explanation=item.get("explanation"),
+                                    options=opts,
+                                    is_duplicate=False,
+                                    validation_warning=validation,
+                                )
+                            )
+                    used_gemini = True
+                except Exception as chunk_exc:
+                    gemini_failed = True
+                    gemini_error = str(chunk_exc)
+                    # Fallback faqat shu bo'lak uchun
+                    parsed.extend(_fallback_parse_questions(chunk, strict=strict))
+
+            if gemini_failed and gemini_error:
+                warning = f"AI ayrim bo'laklarda xato berdi, shu bo'laklar oddiy tahlil qilindi: {gemini_error}"
         except Exception as exc:
             warning = f"Gemini AI bilan bog'lanib bo'lmadi, oddiy tahlil ishlatildi: {str(exc)}"
             parsed = _fallback_parse_questions(raw_text, strict=strict)

@@ -1712,9 +1712,9 @@ export default function AdminPage() {
                 <div className="p-3 rounded-xl bg-warning-soft border border-warning text-xs text-warning flex items-center gap-2">
                   <AlertTriangle className="h-4 w-4 shrink-0" />
                   <span>
-                    {smartInvalidCount} ta savolda to&apos;g&apos;ri javob
-                    belgilanmagan. Bo&apos;limlarni ochib, to&apos;g&apos;ri
-                    javobni tanlang.
+                    {smartInvalidCount} ta savolni tekshiring (AI to&apos;g&apos;ri
+                    javobni aniq belgilay olmagan bo&apos;lishi mumkin). Kerak
+                    bo&apos;lsa to&apos;g&apos;ri javobni qo&apos;lda tanlang.
                   </span>
                 </div>
               )}

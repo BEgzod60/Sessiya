@@ -61,7 +61,16 @@ export default function HomePage() {
   ];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16 space-y-16">
+    <div className="relative min-h-[calc(100vh-4rem)] overflow-hidden">
+      <div
+        className="pointer-events-none absolute inset-0 bg-[url('/main-bg.png')] bg-cover bg-center bg-no-repeat"
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute inset-0 bg-white/60 dark:bg-[#11111f]/75"
+        aria-hidden="true"
+      />
+      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16 space-y-16">
       {/* Hero */}
       <motion.section
         initial={{ opacity: 0, y: 18 }}
@@ -224,6 +233,7 @@ export default function HomePage() {
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 }
