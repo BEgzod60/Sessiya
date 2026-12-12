@@ -17,6 +17,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { useApp } from "@/context/AppContext";
 import { CalculatorWidget } from "@/components/CalculatorWidget";
 import type { AttemptState, AnsweredFeedback } from "@/types";
 
@@ -30,6 +31,7 @@ export default function TestRunnerPage() {
   const params = useParams<{ attemptId: string }>();
   const router = useRouter();
   const attemptId = params?.attemptId;
+  const { t } = useApp();
 
   const [attempt, setAttempt] = useState<AttemptState | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -48,7 +50,7 @@ export default function TestRunnerPage() {
       await api.finishAttempt(attemptId);
       router.push(`/results/${attemptId}`);
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Testni yakunlashda xatolik");
+      alert(err instanceof Error ? err.message : t.finishError);
       setFinishing(false);
     }
   }, [attemptId, finishing, router]);
@@ -102,7 +104,7 @@ export default function TestRunnerPage() {
         }, 1200);
       }
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Javobni saqlashda xatolik");
+      alert(err instanceof Error ? err.message : t.answerSaveError);
     } finally {
       setSubmitting(false);
     }
@@ -126,7 +128,7 @@ export default function TestRunnerPage() {
       setAttempt(updated);
       setRemaining(updated.remaining_seconds);
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Xatolik yuz berdi");
+      alert(err instanceof Error ? err.message : t.errorOccurred);
     }
   };
 
@@ -142,7 +144,7 @@ export default function TestRunnerPage() {
   if (error || !attempt) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-3">
-        <p className="text-danger font-semibold">{error || "Test topilmadi"}</p>
+        <p className="text-danger font-semibold">{error || t.testNotFound}</p>
       </div>
     );
   }
@@ -192,12 +194,12 @@ export default function TestRunnerPage() {
               {attempt.status === "paused" ? (
                 <>
                   <Play className="h-4 w-4 text-primary" />
-                  <span className="hidden sm:inline">Davom etish</span>
+                  <span className="hidden sm:inline">{t.resume}</span>
                 </>
               ) : (
                 <>
                   <Pause className="h-4 w-4" />
-                  <span className="hidden sm:inline">Pauza</span>
+                  <span className="hidden sm:inline">{t.pause}</span>
                 </>
               )}
             </button>
@@ -213,7 +215,7 @@ export default function TestRunnerPage() {
                 <Flag className="h-4 w-4" />
               )}
               <span className="hidden sm:inline">
-                {finishing ? "Yakunlanmoqda..." : "Yakunlash"}
+                {finishing ? t.loading : t.finish}
               </span>
             </button>
           </div>
@@ -223,12 +225,12 @@ export default function TestRunnerPage() {
         <div className="space-y-2">
           <div className="flex justify-between text-xs font-medium text-muted">
             <span>
-              Savol <span className="text-ink font-bold">{currentIndex + 1}</span>{" "}
+              {t.questionOf} <span className="text-ink font-bold">{currentIndex + 1}</span>{" "}
               / {questions.length}
             </span>
             <span>
-              Javob berildi:{" "}
-              <span className="text-ink font-bold">{answeredCount}</span> ta
+              {t.answered}:{" "}
+              <span className="text-ink font-bold">{answeredCount}</span>
             </span>
           </div>
           <div className="h-2.5 w-full rounded-full bg-primary-soft overflow-hidden">
@@ -296,7 +298,7 @@ export default function TestRunnerPage() {
                       ) : (
                         <XCircle className="h-3.5 w-3.5" />
                       )}
-                      {feedback.is_correct ? "To'g'ri" : "Noto'g'ri"}
+                      {feedback.is_correct ? t.correct : t.incorrect}
                     </span>
                   )}
                 </div>
@@ -364,7 +366,7 @@ export default function TestRunnerPage() {
                     <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                     <div className="text-sm text-ink leading-relaxed">
                       <span className="font-semibold text-primary block mb-0.5">
-                        Izoh:
+                        {t.explanation}:
                       </span>
                       {feedback.explanation}
                     </div>
@@ -378,7 +380,7 @@ export default function TestRunnerPage() {
                     className="btn btn-secondary"
                   >
                     <ChevronLeft className="h-4 w-4" />
-                    <span>Oldingi</span>
+                    <span>{t.previous}</span>
                   </button>
 
                   {!isLast ? (
@@ -416,7 +418,7 @@ export default function TestRunnerPage() {
                       }}
                       className="btn btn-primary"
                     >
-                      <span>Keyingi savol</span>
+                      <span>{t.nextQuestion}</span>
                       <ChevronRight className="h-4 w-4" />
                     </motion.button>
                   ) : (
@@ -430,7 +432,7 @@ export default function TestRunnerPage() {
                       ) : (
                         <Flag className="h-4 w-4" />
                       )}
-                      <span>Testni yakunlash</span>
+                      <span>{t.finishTest}</span>
                     </button>
                   )}
                 </div>
@@ -441,7 +443,7 @@ export default function TestRunnerPage() {
             <aside className="card-surface p-4 space-y-4 lg:sticky lg:top-[268px]">
               <div className="flex items-center gap-2 text-sm font-bold text-ink">
                 <LayoutGrid className="h-4 w-4 text-primary" />
-                Savollar
+                {t.questionsLabel}
               </div>
 
               <div className="flex items-center gap-4 text-xs text-muted">
@@ -486,8 +488,7 @@ export default function TestRunnerPage() {
               </div>
 
               <div className="pt-3 border-t border-line text-xs text-muted leading-relaxed">
-                Javob berilgan savollar avtomatik keyingisiga o&apos;tadi. Savol
-                raqamiga bosib istalgan savolga qaytishingiz mumkin.
+                                 {t.autoAdvance}
               </div>
             </aside>
           </div>

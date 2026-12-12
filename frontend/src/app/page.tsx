@@ -168,7 +168,7 @@ export default function HomePage() {
           <div className="card-surface p-10 text-center space-y-2">
             <p className="text-danger font-semibold">{error}</p>
             <p className="text-sm text-muted">
-              Backend server ishlayotganligini tekshiring.
+              {t.backendError}
             </p>
           </div>
         ) : subjects.length === 0 ? (

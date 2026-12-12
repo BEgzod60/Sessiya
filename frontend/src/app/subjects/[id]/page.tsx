@@ -41,7 +41,7 @@ export default function SubjectSessionsPage() {
       const attempt = await api.startAttempt(sessionId);
       router.push(`/test/${attempt.attempt_id}`);
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Testni boshlashda xatolik");
+      alert(err instanceof Error ? err.message : t.startError);
       setStartingId(null);
     }
   };
@@ -66,10 +66,10 @@ export default function SubjectSessionsPage() {
         <div className="h-14 w-14 rounded-2xl bg-danger-soft text-danger flex items-center justify-center mx-auto">
           <FileQuestion className="h-7 w-7" />
         </div>
-        <p className="text-danger font-semibold">{error || "Fan topilmadi"}</p>
+        <p className="text-danger font-semibold">{error || t.subjectNotFound}</p>
         <Link href="/" className="btn btn-secondary text-sm inline-flex">
           <ArrowLeft className="h-4 w-4" />
-          Bosh sahifaga qaytish
+          {t.backToHome}
         </Link>
       </div>
     );
@@ -116,10 +116,10 @@ export default function SubjectSessionsPage() {
           </div>
           <div className="space-y-1">
             <h3 className="text-lg font-semibold text-ink">
-              Test sessiyalari mavjud emas
+              {t.noSessions}
             </h3>
             <p className="text-sm text-muted">
-              Ushbu fan uchun hali nashr qilingan test sessiyalari yo&apos;q.
+              {t.noSessionsDesc}
             </p>
           </div>
         </div>
@@ -173,7 +173,7 @@ export default function SubjectSessionsPage() {
                 )}
                 <span>
                   {startingId === session.id
-                    ? "Yuklanmoqda..."
+                    ? t.loading
                     : t.startTest}
                 </span>
                 {startingId !== session.id &&

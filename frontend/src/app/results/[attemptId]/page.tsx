@@ -17,6 +17,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { useApp } from "@/context/AppContext";
 import type { AttemptResult } from "@/types";
 
 function formatDuration(seconds: number): string {
@@ -31,6 +32,7 @@ const RING_CIRC = 2 * Math.PI * RING_RADIUS;
 export default function ResultsPage() {
   const params = useParams<{ attemptId: string }>();
   const router = useRouter();
+  const { t } = useApp();
   const [result, setResult] = useState<AttemptResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [retrying, setRetrying] = useState(false);
@@ -66,7 +68,7 @@ export default function ResultsPage() {
   if (!result) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-16 text-center">
-        <p className="text-danger font-semibold">Natija topilmadi</p>
+        <p className="text-danger font-semibold">{t.resultNotFound}</p>
       </div>
     );
   }
@@ -75,37 +77,37 @@ export default function ResultsPage() {
   const passed = score >= 60;
   const stats = [
     {
-      label: "Jami savollar",
+      label: t.totalQuestions,
       value: result.total_questions,
       icon: ListChecks,
       tone: "text-primary bg-primary-soft",
     },
     {
-      label: "To'g'ri",
+      label: t.correct,
       value: result.correct_count,
       icon: CheckCircle2,
       tone: "text-success bg-success-soft",
     },
     {
-      label: "Noto'g'ri",
+      label: t.incorrect,
       value: result.incorrect_count,
       icon: XCircle,
       tone: "text-danger bg-danger-soft",
     },
     {
-      label: "Javobsiz",
+      label: t.unanswered,
       value: result.unanswered_count,
       icon: HelpCircle,
       tone: "text-warning bg-warning-soft",
     },
     {
-      label: "Aniqlik",
+      label: t.accuracy,
       value: `${result.accuracy_percentage}%`,
       icon: Target,
       tone: "text-primary bg-primary-soft",
     },
     {
-      label: "Sarflangan vaqt",
+      label: t.timeSpent,
       value: formatDuration(result.time_spent_seconds),
       icon: Clock,
       tone: "text-primary bg-primary-soft",
@@ -144,9 +146,7 @@ export default function ResultsPage() {
               ) : (
                 <Target className="h-4 w-4" />
               )}
-              {passed
-                ? "Ajoyib natija! Bilimingiz mustahkam."
-                : "Yaxshiroq natijaga erishish uchun yana urinib ko'ring."}
+              {passed ? t.passedMessage : t.failedMessage}
             </div>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -160,11 +160,11 @@ export default function ResultsPage() {
                 ) : (
                   <RotateCcw className="h-4 w-4" />
                 )}
-                <span>{retrying ? "Yuklanmoqda..." : "Qayta ishlash"}</span>
+                <span>{retrying ? t.loading : t.retry}</span>
               </button>
               <Link href="/" className="btn btn-secondary">
                 <ArrowLeft className="h-4 w-4" />
-                <span>Sessiyalarga qaytish</span>
+                <span>{t.backToSessions}</span>
               </Link>
             </div>
           </div>
@@ -212,7 +212,7 @@ export default function ResultsPage() {
                 {score}%
               </motion.span>
               <span className="text-xs font-medium text-muted mt-0.5">
-                Yakuniy natija
+                {t.finalResult}
               </span>
             </div>
           </div>
@@ -245,9 +245,9 @@ export default function ResultsPage() {
       {/* Review */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-ink">Savollar tahlili</h2>
-          <span className="chip">
-            {result.questions.length} ta savol
+          <h2 className="text-xl font-bold text-ink">{t.reviewTitle}</h2>
+                      <span className="chip">
+            {result.questions.length} {t.questionsCount}
           </span>
         </div>
 
