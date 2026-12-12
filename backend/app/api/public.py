@@ -1,3 +1,5 @@
+import json
+import random
 from datetime import datetime, timezone
 from typing import List
 
@@ -16,6 +18,7 @@ from app.models.models import (
 from app.schemas.schemas import (
     AnsweredQuestionFeedback,
     AnswerOptionAdmin,
+    AnswerOptionPublic,
     AttemptResultQuestion,
     AttemptResultResponse,
     AttemptStateResponse,
@@ -43,6 +46,50 @@ def _compute_elapsed(attempt: TestAttempt) -> int:
         delta = int((now - _ensure_utc(attempt.last_resumed_at)).total_seconds())
         return min(attempt.duration_seconds, attempt.elapsed_seconds + max(0, delta))
     return min(attempt.duration_seconds, attempt.elapsed_seconds)
+
+
+def _parse_json(value, default):
+    if not value:
+        return default
+    try:
+        return json.loads(value)
+    except (json.JSONDecodeError, TypeError):
+        return default
+
+
+def _ordered_questions(attempt: TestAttempt, questions: List[Question]):
+    """Return questions and a per-question option order based on attempt shuffle."""
+    q_by_id = {q.id: q for q in questions}
+    q_order = _parse_json(attempt.question_order, None)
+    if isinstance(q_order, list):
+        seen = set()
+        ordered_qs = []
+        for qid in q_order:
+            if qid in q_by_id and qid not in seen:
+                seen.add(qid)
+                ordered_qs.append(q_by_id[qid])
+        for q in questions:
+            if q.id not in seen:
+                seen.add(q.id)
+                ordered_qs.append(q_by_id[q.id])
+    else:
+        ordered_qs = sorted(questions, key=lambda q: (q.order_index, q.id))
+
+    option_order = _parse_json(attempt.option_order, {})
+    return ordered_qs, option_order
+
+
+def _ordered_options(q: Question, option_order: dict):
+    opts = list(q.options)
+    ids = option_order.get(str(q.id)) if isinstance(option_order, dict) else None
+    if isinstance(ids, list):
+        opt_by_id = {o.id: o for o in opts}
+        ordered = [opt_by_id[oid] for oid in ids if oid in opt_by_id]
+        for o in opts:
+            if o not in ordered:
+                ordered.append(o)
+        return ordered
+    return sorted(opts, key=lambda o: (o.order_index, o.id))
 
 
 @router.get("/subjects", response_model=List[SubjectPublic])
@@ -117,11 +164,13 @@ def _build_attempt_state(attempt: TestAttempt, db: Session) -> AttemptStateRespo
         .all()
     )
 
+    ordered_qs, option_order = _ordered_questions(attempt, questions)
+    q_by_id = {q.id: q for q in questions}
+
     answers_map: dict[int, AnsweredQuestionFeedback] = {}
     existing_answers = (
         db.query(AttemptAnswer).filter(AttemptAnswer.attempt_id == attempt.id).all()
     )
-    q_by_id = {q.id: q for q in questions}
     for ans in existing_answers:
         q = q_by_id.get(ans.question_id)
         if not q:
@@ -133,6 +182,18 @@ def _build_attempt_state(attempt: TestAttempt, db: Session) -> AttemptStateRespo
             correct_option_id=correct_opt.id if correct_opt else ans.selected_option_id,
             is_correct=ans.is_correct,
             explanation=q.explanation,
+        )
+
+    public_questions = []
+    for q in ordered_qs:
+        opts = _ordered_options(q, option_order)
+        public_questions.append(
+            QuestionPublic(
+                id=q.id,
+                text=q.text,
+                order_index=q.order_index,
+                options=[AnswerOptionPublic.model_validate(o) for o in opts],
+            )
         )
 
     elapsed = _compute_elapsed(attempt)
@@ -148,7 +209,7 @@ def _build_attempt_state(attempt: TestAttempt, db: Session) -> AttemptStateRespo
         elapsed_seconds=elapsed,
         remaining_seconds=remaining,
         current_question_index=attempt.current_question_index,
-        questions=[QuestionPublic.model_validate(q) for q in questions],
+        questions=public_questions,
         answers=answers_map,
     )
 
@@ -165,12 +226,25 @@ def start_attempt(payload: StartAttemptRequest, db: Session = Depends(get_db)):
             status_code=status.HTTP_404_NOT_FOUND, detail="Test sessiyasi topilmadi"
         )
 
-    q_count = db.query(Question).filter(Question.session_id == session.id).count()
-    if q_count == 0:
+    questions = (
+        db.query(Question)
+        .options(joinedload(Question.options))
+        .filter(Question.session_id == session.id)
+        .all()
+    )
+    if not questions:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Bu sessiyada hali savollar mavjud emas",
         )
+
+    q_ids = [q.id for q in questions]
+    random.shuffle(q_ids)
+    option_order: dict[str, list[int]] = {}
+    for q in questions:
+        opts = [o.id for o in q.options]
+        random.shuffle(opts)
+        option_order[str(q.id)] = opts
 
     now = datetime.now(timezone.utc)
     attempt = TestAttempt(
@@ -181,7 +255,9 @@ def start_attempt(payload: StartAttemptRequest, db: Session = Depends(get_db)):
         elapsed_seconds=0,
         duration_seconds=session.duration_minutes * 60,
         current_question_index=0,
-        total_questions=q_count,
+        total_questions=len(questions),
+        question_order=json.dumps(q_ids),
+        option_order=json.dumps(option_order),
     )
     db.add(attempt)
     db.commit()
@@ -349,19 +425,21 @@ def get_attempt_results(attempt_id: str, db: Session = Depends(get_db)):
         .order_by(Question.order_index, Question.id)
         .all()
     )
+    ordered_qs, option_order = _ordered_questions(attempt, questions)
     answers = db.query(AttemptAnswer).filter(AttemptAnswer.attempt_id == attempt.id).all()
     ans_by_q = {a.question_id: a for a in answers}
 
     result_questions: List[AttemptResultQuestion] = []
-    for q in questions:
+    for q in ordered_qs:
         ans = ans_by_q.get(q.id)
         correct_opt = next((o for o in q.options if o.is_correct), None)
+        opts = _ordered_options(q, option_order)
         result_questions.append(
             AttemptResultQuestion(
                 question_id=q.id,
                 text=q.text,
                 explanation=q.explanation,
-                options=[AnswerOptionAdmin.model_validate(o) for o in q.options],
+                options=[AnswerOptionAdmin.model_validate(o) for o in opts],
                 selected_option_id=ans.selected_option_id if ans else None,
                 correct_option_id=correct_opt.id if correct_opt else None,
                 is_correct=ans.is_correct if ans else None,

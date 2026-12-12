@@ -6,6 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api import admin, auth, public
 from app.core.config import settings
 from app.core.security import get_password_hash
+from sqlalchemy import inspect, text
+
 from app.db.session import Base, SessionLocal, engine
 from app.models.models import Admin
 
@@ -24,9 +26,25 @@ def ensure_default_admin():
         db.close()
 
 
+def _ensure_attempt_columns():
+    try:
+        inspector = inspect(engine)
+        if "test_attempts" not in inspector.get_table_names():
+            return
+        columns = {c["name"] for c in inspector.get_columns("test_attempts")}
+        with engine.begin() as conn:
+            if "question_order" not in columns:
+                conn.execute(text("ALTER TABLE test_attempts ADD COLUMN question_order TEXT"))
+            if "option_order" not in columns:
+                conn.execute(text("ALTER TABLE test_attempts ADD COLUMN option_order TEXT"))
+    except Exception:
+        pass
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    _ensure_attempt_columns()
     ensure_default_admin()
     yield
 

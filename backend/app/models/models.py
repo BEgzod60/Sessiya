@@ -117,6 +117,8 @@ class TestAttempt(Base):
     elapsed_seconds = Column(Integer, nullable=False, default=0)
     duration_seconds = Column(Integer, nullable=False, default=1800)
     current_question_index = Column(Integer, nullable=False, default=0)
+    question_order = Column(Text, nullable=True)
+    option_order = Column(Text, nullable=True)
 
     total_questions = Column(Integer, nullable=False, default=0)
     correct_count = Column(Integer, nullable=False, default=0)
