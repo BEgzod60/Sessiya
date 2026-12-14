@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AppProvider } from "@/context/AppContext";
 import { Navbar } from "@/components/Navbar";
+import PromoCountdown from "@/components/PromoCountdown";
 import { PwaRegister } from "@/components/PwaRegister";
 
 export const metadata: Metadata = {
@@ -36,6 +37,7 @@ export default function RootLayout({
       </head>
       <body className="font-sans min-h-screen flex flex-col">
         <AppProvider>
+          <PromoCountdown />
           <Navbar />
           <main className="flex-1">{children}</main>
           <PwaRegister />

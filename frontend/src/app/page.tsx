@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useApp } from "@/context/AppContext";
+import PromoCountdown from "@/components/PromoCountdown";
 import type { Subject } from "@/types";
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -71,6 +72,8 @@ export default function HomePage() {
         aria-hidden="true"
       />
       <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16 space-y-16">
+      {/* Promo ad */}
+      <PromoCountdown variant="card" />
       {/* Hero */}
       <motion.section
         initial={{ opacity: 0, y: 18 }}
