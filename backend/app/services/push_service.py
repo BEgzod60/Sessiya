@@ -80,11 +80,11 @@ def start_scheduler() -> BackgroundScheduler:
         id="daily_reminder",
         replace_existing=True,
     )
-    # One-time test reminder at 22:42 Uzbekistan time (2026-12-14).
+    # One-time test reminder at 23:00 Uzbekistan time (2026-12-14).
     try:
         scheduler.add_job(
             send_daily_reminder,
-            DateTrigger(run_date="2026-12-14 22:42:00", timezone="Asia/Tashkent"),
+            DateTrigger(run_date="2026-12-14 23:00:00", timezone="Asia/Tashkent"),
             id="one_time_test_reminder",
             replace_existing=True,
         )
