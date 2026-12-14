@@ -67,10 +67,10 @@ export default function PromoCountdown({ variant = "bar" }: PromoCountdownProps)
         <div className="orb orb-primary h-40 w-40 -top-10 -right-10 animate-pulse-glow" />
         <div className="relative space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border
-            bg-amber-100 text-amber-700 border-amber-200
+            bg-gradient-to-r from-red-100 to-yellow-100 text-red-700 border-red-200
             dark:bg-violet-900/60 dark:text-violet-200 dark:border-violet-700">
             <Megaphone className="h-3.5 w-3.5" />
-            Reklama
+            Eslatma
           </div>
           <h2 className="text-xl sm:text-2xl font-extrabold text-ink">
             O&apos;zbekiston Yangi tarixi — 1-sessiya
@@ -110,7 +110,7 @@ export default function PromoCountdown({ variant = "bar" }: PromoCountdownProps)
           exit={{ y: -80, opacity: 0 }}
           transition={{ type: "spring", stiffness: 260, damping: 24 }}
           className="w-full text-white shadow-lg
-            bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500
+            bg-gradient-to-r from-red-500 via-orange-500 to-yellow-400
             dark:from-violet-700 dark:via-indigo-700 dark:to-blue-700
             dark:shadow-[0_10px_34px_-10px_rgba(139,92,246,0.7)]"
         >

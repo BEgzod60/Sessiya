@@ -54,6 +54,17 @@ async function request<T>(
 
 export const api = {
   // Public
+  getVapidPublicKey: () => request<{ publicKey: string }>("/api/push/vapid-public-key"),
+  subscribePush: (endpoint: string, p256dh: string, auth: string) =>
+    request<{ ok: boolean }>("/api/push/subscribe", {
+      method: "POST",
+      body: JSON.stringify({ endpoint, keys: { p256dh, auth } }),
+    }),
+  unsubscribePush: (endpoint: string) =>
+    request<{ ok: boolean }>("/api/push/unsubscribe", {
+      method: "POST",
+      body: JSON.stringify({ endpoint }),
+    }),
   getSubjects: () => request<Subject[]>("/api/subjects"),
   getSubject: (id: number) => request<SubjectDetail>(`/api/subjects/${id}`),
   startAttempt: (session_id: number) =>

@@ -3,13 +3,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import admin, auth, public
+from app.api import admin, auth, public, push
 from app.core.config import settings
 from app.core.security import get_password_hash
 from sqlalchemy import inspect, text
 
 from app.db.session import Base, SessionLocal, engine
 from app.models.models import Admin
+from app.services.push_service import start_scheduler
 
 
 def ensure_default_admin():
@@ -46,7 +47,11 @@ async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     _ensure_attempt_columns()
     ensure_default_admin()
-    yield
+    scheduler = start_scheduler()
+    try:
+        yield
+    finally:
+        scheduler.shutdown(wait=False)
 
 
 app = FastAPI(
@@ -73,6 +78,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(public.router)
 app.include_router(admin.router)
+app.include_router(push.router)
 
 
 @app.get("/")

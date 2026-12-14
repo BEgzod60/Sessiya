@@ -16,7 +16,6 @@ from sqlalchemy.orm import relationship
 
 from app.db.session import Base
 
-
 def utcnow():
     return datetime.now(timezone.utc)
 
@@ -148,3 +147,13 @@ class AttemptAnswer(Base):
     attempt = relationship("TestAttempt", back_populates="answers")
     question = relationship("Question")
     selected_option = relationship("AnswerOption")
+
+
+class PushSubscription(Base):
+    __tablename__ = "push_subscriptions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    endpoint = Column(String(500), unique=True, nullable=False, index=True)
+    p256dh = Column(String(255), nullable=False)
+    auth = Column(String(255), nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)

@@ -24,5 +24,9 @@ class Settings(BaseSettings):
     DEFAULT_ADMIN_USERNAME: str = "admin"
     DEFAULT_ADMIN_PASSWORD: str = "12345678"
 
+    VAPID_PUBLIC_KEY: str = "BIL1XNd0SlvRSMOz__Uwn_AQyw8Fdcd3o5G-Pn-S96SO3uzZCroKPlE5oqVBaSVDDDkCq-Vucu7brCvf1z5X4WA"
+    VAPID_PRIVATE_KEY: str = "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgkko3uIe8pZUclDbtftvUkbhR0zzjZFWVIRq11LEW85yhRANCAASC9VzXdEpb0UjDs//1MJ/wEMsPBXXHd6ORvj5/kvekjt7s2Qq6Cj5ROaKlQWklQww5AqvlbnLu26wr39c+V+Fg\n-----END PRIVATE KEY-----"
+    VAPID_SUBJECT: str = "mailto:admin@students-test.local"
+
 
 settings = Settings()

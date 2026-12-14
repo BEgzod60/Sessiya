@@ -4,6 +4,7 @@ import { AppProvider } from "@/context/AppContext";
 import { Navbar } from "@/components/Navbar";
 import PromoCountdown from "@/components/PromoCountdown";
 import { PwaRegister } from "@/components/PwaRegister";
+import { PushSubscriber } from "@/components/PushSubscriber";
 
 export const metadata: Metadata = {
   title: "Students Test — Onlayn test platformasi",
@@ -41,6 +42,7 @@ export default function RootLayout({
           <Navbar />
           <main className="flex-1">{children}</main>
           <PwaRegister />
+          <PushSubscriber />
         </AppProvider>
       </body>
     </html>
