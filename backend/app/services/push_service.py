@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
+from apscheduler.triggers.date import DateTrigger
 from pywebpush import webpush, WebPushException
 from sqlalchemy.orm import Session
 
@@ -79,5 +80,15 @@ def start_scheduler() -> BackgroundScheduler:
         id="daily_reminder",
         replace_existing=True,
     )
+    # One-time test reminder at 22:42 Uzbekistan time (2026-12-14).
+    try:
+        scheduler.add_job(
+            send_daily_reminder,
+            DateTrigger(run_date="2026-12-14 22:42:00", timezone="Asia/Tashkent"),
+            id="one_time_test_reminder",
+            replace_existing=True,
+        )
+    except Exception:
+        pass
     scheduler.start()
     return scheduler
